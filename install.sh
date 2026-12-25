@@ -70,15 +70,19 @@ if at_least full; then
   sudo install -Dm644 "$REPO/system/usr/share/applications/zen.desktop" /usr/share/applications/zen.desktop
 fi
 
-step "Framework7 icon font"
-f7=~/.local/share/fonts/framework7-icons
-if [[ ! -f $f7/Framework7Icons-Regular.ttf ]]; then
-  mkdir -p "$f7"
-  curl -fLo "$f7/Framework7Icons-Regular.ttf" https://cdn.jsdelivr.net/npm/framework7-icons@5.0.5/fonts/Framework7Icons-Regular.ttf
-  curl -fLo "$f7/LICENSE" https://cdn.jsdelivr.net/npm/framework7-icons@5.0.5/LICENSE
-fi
+step "Google Sans Flex font"
+gsf=~/.local/share/fonts/illogical-impulse-google-sans-flex
+[[ -d $gsf ]] || git clone --depth 1 https://github.com/end-4/google-sans-flex "$gsf"
+
+step "Python environment for the shell's colour scripts"
+venv=~/.local/state/quickshell/.venv
+[[ -d $venv ]] || uv venv --prompt .venv -p 3.12 "$venv"
+VIRTUAL_ENV=$venv uv pip install -r "$REPO/packages/python.txt"
 
 step "Linking dotfiles into ~ (existing files are kept as *.bak)"
+# Links left dangling by files since removed from the repo
+mkdir -p ~/.config ~/.local/share
+find ~/.config ~/.local/share -xtype l -lname "$REPO/home/*" -delete
 cd "$REPO/home"
 find . -type f -printf '%P\n' | while read -r rel; do
   src=$REPO/home/$rel dst=$HOME/$rel
@@ -89,6 +93,17 @@ find . -type f -printf '%P\n' | while read -r rel; do
 done
 cd "$REPO"
 fc-cache -f >/dev/null
+
+step "Copying files that apps rewrite (existing ones are left alone)"
+cd "$REPO/seed"
+find . -type f -printf '%P\n' | while read -r rel; do
+  [[ -e $HOME/$rel ]] && continue
+  mkdir -p "$(dirname "$HOME/$rel")"
+  sed "s|@HOME@|$HOME|g" "$rel" > "$HOME/$rel"
+done
+cd "$REPO"
+# switchwall.sh writes here and doesn't create them
+mkdir -p ~/.config/hypr/custom/scripts ~/.local/state/quickshell/user/generated/wallpaper
 
 step "GPU symlinks for hyprland.lua"
 # Machine-specific: point igpu-card (and nvidia-card on hybrid machines) at the right /dev/dri/by-path card.
@@ -107,7 +122,7 @@ echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null
 dbus-run-session -- sh -c '
   gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark
   gsettings set org.gnome.desktop.interface color-scheme prefer-dark
-  gsettings set org.gnome.desktop.interface font-name "Rubik 11"
+  gsettings set org.gnome.desktop.interface font-name "Gabarito 11"
   gsettings set org.gnome.desktop.interface cursor-theme MacOS-Tahoe-Cursor'
 
 step "AirDrop (omdrop)"
@@ -135,3 +150,4 @@ if at_least desktop; then
 else
   step "Done. Reboot and log in on tty1; Zsh starts Hyprland (~/.zprofile)."
 fi
+echo "Then press SUPER+SHIFT+T and pick a wallpaper once: that generates the colours for the shell, GTK, Qt and kitty."

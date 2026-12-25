@@ -1,10 +1,11 @@
 #!/bin/bash
-# Pass the Quest 3S on USB port 2-1 through to the running win11 VM.
+# Pass the Quest 3S, on whichever USB port it is, through to the running win11 VM.
 # The Quest reconnects as a new USB device (new product ID) every time it switches mode,
 # e.g. into Link, so a fixed USB passthrough loses it. udev runs this on every reconnect:
-# drop the stale passthrough and attach whatever is on the port now.
+# drop the stale passthrough and attach whatever is plugged in now.
 # Run via systemd-run, never directly from udev or the libvirt hook: virsh blocks.
-port=/sys/bus/usb/devices/2-1
+port=$(grep -lx 2833 /sys/bus/usb/devices/*/idVendor 2>/dev/null | head -n1)
+port=${port%/idVendor}
 v() { virsh -c qemu:///system "$@"; }
 
 exec 9>/run/win11-quest.lock

@@ -2,7 +2,7 @@
 # with Linux touches: Arch logo, git branch and status, command time and exit code on the right.
 # Colours are the kitty theme's (~/.config/kitty/theme.conf): 15 white, 7 light grey, 8 grey, 9 red.
 
-add_newline = true # a blank line between commands
+add_newline = false # the blank line between commands comes from a precmd hook in ~/.zshrc, so none at the top of a new window or after clear
 format = """
 $os$username$hostname $directory$git_branch$git_status$git_state
 $character"""

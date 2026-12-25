@@ -2,3 +2,9 @@ ttf-rubik-vf
 darkly-bin
 omdrop-owl
 breeze-plus
+qt6-avif-image-plugin
+ttf-material-symbols-variable-git
+ttf-readex-pro
+ttf-gabarito-git
+otf-space-grotesk
+ttf-twemoji

@@ -1,0 +1,184 @@
+[ColorEffects:Disabled]
+ChangeSelectionColor=
+Color=#1d2024
+ColorAmount=0.5
+ColorEffect=3
+ContrastAmount=0
+ContrastEffect=0
+Enable=
+IntensityAmount=0
+IntensityEffect=0
+
+[ColorEffects:Inactive]
+ChangeSelectionColor=true
+Color=#090b10
+ColorAmount=0.025
+ColorEffect=0
+ContrastAmount=0.1
+ContrastEffect=0
+Enable=true
+IntensityAmount=0
+IntensityEffect=0
+
+[Colors:Button]
+BackgroundAlternate=#44474e
+BackgroundNormal=#282a2f
+DecorationFocus=#a7c4fc
+DecorationHover=#a7c4fc
+ForegroundActive=#e2e2e9
+ForegroundInactive=#8e9099
+ForegroundLink=#8fc9fc
+ForegroundNegative=#ffb3b4
+ForegroundNeutral=#fcb38a
+ForegroundNormal=#e2e2e9
+ForegroundPositive=#00e479
+ForegroundVisited=#ebb2ff
+
+[Colors:Complementary]
+BackgroundAlternate=#0f1116
+BackgroundNormal=#1d2024
+DecorationFocus=#a7c4fc
+DecorationHover=#a7c4fc
+ForegroundActive=#e2e2e9
+ForegroundInactive=#8e9099
+ForegroundLink=#8fc9fc
+ForegroundNegative=#ffb3b4
+ForegroundNeutral=#fcb38a
+ForegroundNormal=#c4c6d0
+ForegroundPositive=#00e479
+ForegroundVisited=#ebb2ff
+
+[Colors:Header]
+BackgroundAlternate=#1d2024
+BackgroundNormal=#1d2024
+DecorationFocus=#a7c4fc
+DecorationHover=#a7c4fc
+ForegroundActive=#e2e2e9
+ForegroundInactive=#8e9099
+ForegroundLink=#8fc9fc
+ForegroundNegative=#ffb3b4
+ForegroundNeutral=#fcb38a
+ForegroundNormal=#c4c6d0
+ForegroundPositive=#00e479
+ForegroundVisited=#ebb2ff
+
+[Colors:Header][Inactive]
+BackgroundAlternate=#44474e
+BackgroundNormal=#1d2024
+DecorationFocus=#a7c4fc
+DecorationHover=#a7c4fc
+ForegroundActive=#8fc9fc
+ForegroundInactive=#8e9099
+ForegroundLink=#8fc9fc
+ForegroundNegative=#ffb3b4
+ForegroundNeutral=#fcb38a
+ForegroundNormal=#c4c6d0
+ForegroundPositive=#00e479
+ForegroundVisited=#ebb2ff
+
+[Colors:Selection]
+BackgroundAlternate=#a7c4fc
+BackgroundNormal=#a7c4fc
+DecorationFocus=#a7c4fc
+DecorationHover=#bcc4d9
+ForegroundActive=#0a305f
+ForegroundInactive=#0a305f
+ForegroundLink=#004b73
+ForegroundNegative=#920023
+ForegroundNeutral=#753400
+ForegroundNormal=#0a305f
+ForegroundPositive=#005228
+ForegroundVisited=#74009f
+
+[Colors:Tooltip]
+BackgroundAlternate=#44474e
+BackgroundNormal=#1d2024
+DecorationFocus=#a7c4fc
+DecorationHover=#a7c4fc
+ForegroundActive=#e2e2e9
+ForegroundInactive=#8e9099
+ForegroundLink=#8fc9fc
+ForegroundNegative=#ffb3b4
+ForegroundNeutral=#fcb38a
+ForegroundNormal=#e2e2e9
+ForegroundPositive=#00e479
+ForegroundVisited=#ebb2ff
+
+[Colors:View]
+BackgroundAlternate=#1d2024
+BackgroundNormal=#0f1116
+DecorationFocus=#a7c4fc
+DecorationHover=#415f91
+ForegroundActive=#e2e2e9
+ForegroundInactive=#8e9099
+ForegroundLink=#8fc9fc
+ForegroundNegative=#ffb3b4
+ForegroundNeutral=#fcb38a
+ForegroundNormal=#e2e2e9
+ForegroundPositive=#00e479
+ForegroundVisited=#ebb2ff
+
+[Colors:Window]
+BackgroundAlternate=#44474e
+BackgroundNormal=#1d2024
+DecorationFocus=#a7c4fc
+DecorationHover=#a7c4fc
+ForegroundActive=#8fc9fc
+ForegroundInactive=#8e9099
+ForegroundLink=#8fc9fc
+ForegroundNegative=#ffb3b4
+ForegroundNeutral=#fcb38a
+ForegroundNormal=#c4c6d0
+ForegroundPositive=#00e479
+ForegroundVisited=#ebb2ff
+
+[General]
+ColorScheme=MaterialYouDark
+ColorSchemeHash=04c796d93d5d6c4cad37848bea43447d58dcf207
+LastUsedCustomAccentColor=184,117,220
+TerminalApplication=kitty -1
+XftHintStyle=hintslight
+XftSubPixel=none
+fixed=JetBrainsMono Nerd Font,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+font=Gabarito,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Gabarito,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Gabarito,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Gabarito,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+
+[Icons]
+Theme=breeze-plus-dark
+
+[KDE]
+contrast=4
+frameContrast=0.2
+widgetStyle=Darkly
+
+[KFileDialog Settings]
+Allow Expansion=false
+Automatically select filename extension=true
+Breadcrumb Navigation=true
+Decoration position=2
+Show Full Path=false
+Show Inline Previews=true
+Show Preview=false
+Show Speedbar=true
+Show hidden files=false
+Sort by=Date
+Sort directories first=true
+Sort hidden files last=false
+Sort reversed=false
+Speedbar Width=168
+View Style=DetailTree
+
+[Sounds]
+Theme=freedesktop
+
+[WM]
+activeBackground=51,53,58
+activeBlend=252,252,252
+activeFont=Gabarito,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+activeForeground=226,226,233
+inactiveBackground=62,71,89
+inactiveBlend=161,169,177
+inactiveForeground=218,226,249
+

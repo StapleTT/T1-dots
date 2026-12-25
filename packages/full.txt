@@ -2,3 +2,5 @@ mpv
 1password
 localsend
 net-merge
+zed
+fuck

@@ -26,7 +26,7 @@ bindkey '^[[1;5C' forward-word
 bindkey '^[[1;5D' backward-word
 bindkey '^ ' autosuggest-accept
 
-alias clear="printf '\033[2J\033[3J\033[1;1H'"
+alias clear="printf '\033[2J\033[3J\033[1;1H'; _prompt_gap="
 alias celar=clear
 alias claer=clear
 alias pamcan=pacman
@@ -52,3 +52,9 @@ bindkey '^[OB' history-substring-search-down
 
 # Highlighting must load after widgets and other plugins.
 source "/usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+
+# Blank line between commands, but not above the first prompt or after `clear` (replaces starship's add_newline)
+_prompt_gap_precmd() { [[ -n $_prompt_gap ]] && print; _prompt_gap=1 }
+precmd_functions+=(_prompt_gap_precmd)
+
+(( $+commands[thefuck] )) && eval "$(thefuck --alias)"

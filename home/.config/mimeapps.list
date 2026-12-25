@@ -19,6 +19,8 @@ application/x-mswinurl=netmojo.omdrop-links.desktop
 application/x-webloc=netmojo.omdrop-links.desktop
 video/matroska=vlc.desktop
 x-scheme-handler/discord-1557101333037711371=discord-1557101333037711371.desktop
+x-scheme-handler/rpi-imager=com.raspberrypi.rpi-imager-uri-handler.desktop
+image/png=ai.storyteller.photocraft.desktop
 
 [Added Associations]
 x-scheme-handler/http=zen.desktop;
@@ -34,3 +36,4 @@ application/x-extension-xht=zen.desktop;
 audio/mpeg=com.github.neithern.g4music.desktop;
 video/mp4=vlc.desktop;
 video/matroska=vlc.desktop;
+image/png=ai.storyteller.photocraft.desktop;

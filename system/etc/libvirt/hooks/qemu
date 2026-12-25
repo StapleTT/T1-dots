@@ -3,23 +3,31 @@
 # win11 takes the 5070 Ti. Detaching a card that's still open hangs, so before the VM starts,
 # stop GDM (which ends the desktop session and the login screen, both of which use the card).
 # Once the card belongs to the VM, start GDM again: it can only see the iGPU, so login shows on HDMI.
+# The card's hostdevs are managed='no' in win11.xml, so this hook binds it to vfio-pci, and
+# /usr/local/bin/win11-gpu-return gives it back to nvidia once nobody is logged in: a desktop
+# that's running when the card reappears locks up the whole machine.
 # win11 also gets the ROCKET NVMe (/mnt/rocket) as a raw disk. NTFS mounted by Linux and Windows
 # at the same time gets corrupted, so it's unmounted while the VM runs and remounted afterwards.
 [[ $1 == win11 ]] || exit 0
 
 gpu=(/dev/nvidia* /dev/dri/by-path/pci-0000:01:00.0-*)
+devs=(0000:01:00.0 0000:01:00.1)
 rocket=/mnt/rocket
 busy() { fuser -s "${gpu[@]}" 2>/dev/null; }
 wait_free() { for _ in $(seq "$1"); do busy || return 0; sleep 0.5; done; return 1; }
+driver() { basename "$(readlink "/sys/bus/pci/devices/$1/driver")"; }
+# Run detached: it waits for logout, and it restarts GDM.
+give_back() { systemd-run --unit=win11-gpu-return --collect /usr/local/bin/win11-gpu-return >/dev/null 2>&1 || true; }
 abort() {
     echo "win11: $1, not starting VM:" >&2
     shift; "$@" >&2
-    systemctl --no-block start gdm
+    give_back
     exit 1
 }
 
 case "$2/$3" in
 prepare/begin)
+    systemctl stop win11-gpu-return 2>/dev/null
     if busy; then
         systemctl stop gdm
         if ! wait_free 20; then
@@ -27,6 +35,15 @@ prepare/begin)
             wait_free 10 || abort "5070 Ti still in use" fuser -v "${gpu[@]}"
         fi
     fi
+    modprobe vfio-pci
+    for d in "${devs[@]}"; do
+        [[ $(driver "$d") == vfio-pci ]] && continue
+        p=/sys/bus/pci/devices/$d
+        echo vfio-pci > "$p/driver_override"
+        [[ -e $p/driver ]] && echo "$d" > "$p/driver/unbind"
+        echo "$d" > /sys/bus/pci/drivers_probe
+        [[ $(driver "$d") == vfio-pci ]] || abort "$d didn't bind to vfio-pci" lspci -ks "$d"
+    done
     if mountpoint -q "$rocket" && ! umount "$rocket"; then
         fuser -k -TERM -m "$rocket" 2>/dev/null
         sleep 2
@@ -39,18 +56,12 @@ started/begin)
     systemd-run --unit=win11-inhibit --collect \
         systemd-inhibit --what=sleep --who=win11 --why="Windows VM is running" sleep infinity
     # Hand over the Quest if it's already plugged in (see /etc/udev/rules.d/70-quest-vm.rules).
-    udevadm trigger --action=add /sys/bus/usb/devices/2-1 2>/dev/null || true
+    udevadm trigger --action=add --subsystem-match=usb --attr-match=idVendor=2833 2>/dev/null || true
     ;;
 release/end)
     # Also covers a VM start that failed after GDM was stopped.
-    # A greeter started while the VM held the card only drives the iGPU, so restart it to light both.
-    # Skip the restart if someone logged in meanwhile: it would end their session.
-    if loginctl list-sessions --no-legend | awk '$6 == "user" {f = 1} END {exit !f}'; then
-        systemctl --no-block start gdm
-    else
-        systemctl --no-block restart gdm
-    fi
     systemctl stop win11-inhibit 2>/dev/null
     mountpoint -q "$rocket" || mount "$rocket"
+    give_back
     ;;
 esac

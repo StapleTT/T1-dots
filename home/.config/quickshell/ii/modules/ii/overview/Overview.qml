@@ -1,0 +1,248 @@
+import qs
+import qs.services
+import qs.modules.common
+import qs.modules.common.widgets
+import Qt.labs.synchronizer
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+
+Scope {
+    id: overviewScope
+    property bool dontAutoCancelSearch: false
+
+    PanelWindow {
+        id: panelWindow
+        property string searchingText: ""
+        readonly property HyprlandMonitor monitor: {
+            Hyprland.monitors.values; // Look up again when monitors change
+            return Hyprland.monitorFor(panelWindow.screen);
+        }
+        property bool monitorIsFocused: (Hyprland.focusedMonitor?.id == monitor?.id)
+        // Stays true while the closing animation runs, so the window isn't unmapped mid-animation
+        property bool shown: GlobalStates.overviewOpen
+        visible: shown
+
+        WlrLayershell.namespace: "quickshell:overview"
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: GlobalStates.overviewOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        color: "transparent"
+
+        mask: Region {
+            item: GlobalStates.overviewOpen ? columnLayout : null
+        }
+
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+
+        Connections {
+            target: GlobalStates
+            function onOverviewOpenChanged() {
+                if (!GlobalStates.overviewOpen) {
+                    openAnim.stop();
+                    closeAnim.restart();
+                    searchWidget.disableExpandAnimation();
+                    overviewScope.dontAutoCancelSearch = false;
+                    GlobalFocusGrab.dismiss();
+                } else {
+                    if (!overviewScope.dontAutoCancelSearch) {
+                        searchWidget.cancelSearch();
+                    }
+                    closeAnim.stop();
+                    panelWindow.shown = true;
+                    openAnim.restart();
+                    GlobalFocusGrab.addDismissable(panelWindow);
+                }
+            }
+        }
+
+        Connections {
+            target: GlobalFocusGrab
+            function onDismissed() {
+                GlobalStates.overviewOpen = false;
+            }
+        }
+        implicitWidth: columnLayout.implicitWidth
+        implicitHeight: columnLayout.implicitHeight
+
+        function setSearchingText(text) {
+            searchWidget.setSearchingText(text);
+            searchWidget.focusFirstItem();
+        }
+
+        Column {
+            id: columnLayout
+            visible: panelWindow.shown
+            opacity: 0
+            scale: 0.92
+            anchors {
+                horizontalCenter: parent.horizontalCenter
+                top: parent.top
+            }
+            spacing: -8
+            transformOrigin: Item.Top
+            transform: Translate { id: openSlide; y: -40 }
+
+            // Open: fade in, grow and drop down from slightly above. Close: the reverse.
+            // No `from` values, so reopening mid-close continues from wherever it is.
+            ParallelAnimation {
+                id: openAnim
+                property int duration: Appearance.animation.elementMoveEnter.duration
+                property list<real> curve: Appearance.animation.elementMoveEnter.bezierCurve
+                NumberAnimation { target: columnLayout; property: "opacity"; to: 1; duration: openAnim.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: openAnim.curve }
+                NumberAnimation { target: columnLayout; property: "scale"; to: 1; duration: openAnim.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: openAnim.curve }
+                NumberAnimation { target: openSlide; property: "y"; to: 0; duration: openAnim.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: openAnim.curve }
+            }
+            ParallelAnimation {
+                id: closeAnim
+                property int duration: Appearance.animation.elementMoveExit.duration
+                property list<real> curve: Appearance.animation.elementMoveExit.bezierCurve
+                NumberAnimation { target: columnLayout; property: "opacity"; to: 0; duration: closeAnim.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: closeAnim.curve }
+                NumberAnimation { target: columnLayout; property: "scale"; to: 0.92; duration: closeAnim.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: closeAnim.curve }
+                NumberAnimation { target: openSlide; property: "y"; to: -40; duration: closeAnim.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: closeAnim.curve }
+                onFinished: if (!GlobalStates.overviewOpen) panelWindow.shown = false
+            }
+
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Escape) {
+                    GlobalStates.overviewOpen = false;
+                }
+            }
+
+            SearchWidget {
+                id: searchWidget
+                anchors.horizontalCenter: parent.horizontalCenter
+                Synchronizer on searchingText {
+                    property alias source: panelWindow.searchingText
+                }
+            }
+
+            Loader {
+                id: overviewLoader
+                anchors.horizontalCenter: parent.horizontalCenter
+                active: panelWindow.shown && (Config?.options.overview.enable ?? true)
+                sourceComponent: OverviewWidget {
+                    screen: panelWindow.screen
+                    visible: (panelWindow.searchingText == "")
+                }
+            }
+        }
+    }
+
+    function toggleClipboard() {
+        if (GlobalStates.overviewOpen && overviewScope.dontAutoCancelSearch) {
+            GlobalStates.overviewOpen = false;
+            return;
+        }
+        overviewScope.dontAutoCancelSearch = true;
+        panelWindow.setSearchingText(Config.options.search.prefix.clipboard);
+        GlobalStates.overviewOpen = true;
+    }
+
+    function toggleEmojis() {
+        if (GlobalStates.overviewOpen && overviewScope.dontAutoCancelSearch) {
+            GlobalStates.overviewOpen = false;
+            return;
+        }
+        overviewScope.dontAutoCancelSearch = true;
+        panelWindow.setSearchingText(Config.options.search.prefix.emojis);
+        GlobalStates.overviewOpen = true;
+    }
+
+    IpcHandler {
+        target: "search"
+
+        function toggle() {
+            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
+        }
+        function workspacesToggle() {
+            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
+        }
+        function close() {
+            GlobalStates.overviewOpen = false;
+        }
+        function open() {
+            GlobalStates.overviewOpen = true;
+        }
+        function toggleReleaseInterrupt() {
+            GlobalStates.superReleaseMightTrigger = false;
+        }
+        function clipboardToggle() {
+            overviewScope.toggleClipboard();
+        }
+    }
+
+    GlobalShortcut {
+        name: "searchToggle"
+        description: "Toggles search on press"
+
+        onPressed: {
+            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
+        }
+    }
+    GlobalShortcut {
+        name: "overviewWorkspacesClose"
+        description: "Closes overview on press"
+
+        onPressed: {
+            GlobalStates.overviewOpen = false;
+        }
+    }
+    GlobalShortcut {
+        name: "overviewWorkspacesToggle"
+        description: "Toggles overview on press"
+
+        onPressed: {
+            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
+        }
+    }
+    GlobalShortcut {
+        name: "searchToggleRelease"
+        description: "Toggles search on release"
+
+        onPressed: {
+            GlobalStates.superReleaseMightTrigger = true;
+        }
+
+        onReleased: {
+            if (!GlobalStates.superReleaseMightTrigger) {
+                GlobalStates.superReleaseMightTrigger = true;
+                return;
+            }
+            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
+        }
+    }
+    GlobalShortcut {
+        name: "searchToggleReleaseInterrupt"
+        description: "Interrupts possibility of search being toggled on release. " + "This is necessary because GlobalShortcut.onReleased in quickshell triggers whether or not you press something else while holding the key. " + "To make sure this works consistently, use binditn = MODKEYS, catchall in an automatically triggered submap that includes everything."
+
+        onPressed: {
+            GlobalStates.superReleaseMightTrigger = false;
+        }
+    }
+    GlobalShortcut {
+        name: "overviewClipboardToggle"
+        description: "Toggle clipboard query on overview widget"
+
+        onPressed: {
+            overviewScope.toggleClipboard();
+        }
+    }
+
+    GlobalShortcut {
+        name: "overviewEmojiToggle"
+        description: "Toggle emoji query on overview widget"
+
+        onPressed: {
+            overviewScope.toggleEmojis();
+        }
+    }
+}

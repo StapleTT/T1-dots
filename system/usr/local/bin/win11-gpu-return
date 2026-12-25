@@ -1,0 +1,34 @@
+#!/bin/bash
+# Give the 5070 Ti back to the nvidia driver after the win11 VM, but only once nobody is logged in.
+# If a desktop session is running when the card comes back, it opens the card while nvidia is still
+# setting it up, and the whole machine locks up (black screen, journal stops). So: wait for logout,
+# stop GDM (that ends the greeter too), rebind the card, start GDM. The new greeter lights both GPUs.
+# Started by /etc/libvirt/hooks/qemu as the win11-gpu-return unit. The hook stops it if the VM starts again.
+devs=(0000:01:00.0 0000:01:00.1)
+vfio=/dev/vfio/$(basename "$(readlink /sys/bus/pci/devices/${devs[0]}/iommu_group)")
+
+# Graphical sessions only: a "closing" session can linger for days after logout, and SSH doesn't touch the card.
+logged_in() {
+    local s
+    for s in $(loginctl list-sessions --no-legend | awk '$6 == "user" {print $1}'); do
+        [[ $(loginctl show-session "$s" -p State --value) != closing &&
+           $(loginctl show-session "$s" -p Type --value) =~ ^(wayland|x11)$ ]] && return 0
+    done
+    return 1
+}
+greeter_up() { loginctl list-sessions --no-legend | awk '$6 == "greeter" {f = 1} END {exit !f}'; }
+
+# ponytail: polls every 5s; switch to a logind session-removed signal if the delay ever matters.
+while logged_in; do sleep 5; done
+fuser -s "$vfio" 2>/dev/null && exit 0  # VM is running again
+
+systemctl stop gdm
+for _ in $(seq 20); do greeter_up || break; sleep 0.5; done
+for d in "${devs[@]}"; do
+    p=/sys/bus/pci/devices/$d
+    [[ $(basename "$(readlink "$p/driver")") == vfio-pci ]] || continue
+    echo > "$p/driver_override"
+    echo "$d" > "$p/driver/unbind"
+    echo "$d" > /sys/bus/pci/drivers_probe
+done
+systemctl start gdm
